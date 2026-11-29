@@ -2,9 +2,9 @@
   "lockfile_version": 1,
   "locked": {
     "plot": {
-      "url": "github.com/mseminatore/clay-plot@v0.9.4",
-      "version": "v0.9.4",
-      "resolved": "ec5657fe881da469e27b503ea187839ec18aadf7"
+      "url": "github.com/mseminatore/clay-plot@v0.9.5",
+      "version": "v0.9.5",
+      "resolved": "a656581e090e395ba751e75d0c8913fc959b959b"
     },
     "pdf": {
       "url": "github.com/mseminatore/clay-pdf@v0.3.2",

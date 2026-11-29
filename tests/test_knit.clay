@@ -486,6 +486,25 @@ Test describe("HTML") {
         pdf = File read(Knit render(dir + "/q.md"))
         Test assertTrue(pdf startsWith("%PDF"))
     }
+    Test it("puts accents over their letter, in HTML and PDF") {
+        File write(dir + "/a.md", "The fit $\\hat{y}$, mean $\\bar{x}$ and $\\vec{v}$.\n")
+        page = File read(Knit render(dir + "/a.md", #{format: "html"}))
+        Test assertTrue(page contains("<span class=\"math\"><span class=\"stack\"><span>y</span><span><span style=\"font-size:60%;"))
+        Test assertTrue(page contains("<span class=\"stack\"><span>x</span><span class=\"rule\" style=\"border-top-width:0.065em;"))
+        // the arrow lifted in a web page, not in PDF
+        html = KnitMarkdown runs("$\\vec{v}$")
+        Test assertEqual((html map { |r| (r at(3)) get("stack") }), ["0:0", "0:3"])
+        KnitMarkdown forPdf(true)
+        pdfRuns = KnitMarkdown runs("$\\vec{v}$")
+        Test assertEqual((pdfRuns at(1)) at(1), "Symbol")
+        KnitMarkdown forPdf(false)
+        html = KnitMarkdown runs("$\\vec{v}$")
+        Test assertEqual((html at(1)) at(0), "→")
+        Test assertTrue(((html at(1)) at(3)) get("rise") > ((PlotMath runs("$\\vec{v}$")) at(1)) at(2))
+        KnitMarkdown forPdf(true)
+        pdf = File read(Knit render(dir + "/a.md"))
+        Test assertTrue(pdf startsWith("%PDF"))
+    }
     Test it("takes the format from the front matter") {
         File write(dir + "/f.md", "---\nformat: html\n---\nHello.\n")
         out = Knit render(dir + "/f.md")

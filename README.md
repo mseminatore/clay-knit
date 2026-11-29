@@ -170,13 +170,15 @@ and the like upright. In display math (`$$...$$`, a paragraph of its own or inli
 `\max`, `\min`, `\sup`, `\inf`, `\argmax` and `\argmin` stand above and below the operator, as TeX
 sets them; in `$...$` a fraction is a/b and the limits stay beside the operator, as
 `\sum_{i=1}^{n}` in text. Inside a stacked part (a numerator, a limit) they are in line again, so
-`\frac{\frac{a}{b}}{c}` shows a/b over c. Math is text, so it can be selected and
+`\frac{\frac{a}{b}}{c}` shows a/b over c. Accents (`\hat{y}`, `\vec{v}`, `\bar{x}`,
+`\overline{AB}`, `\tilde`, `\dot`, `\ddot`, `\check`, `\acute`, `\grave`) put their mark over
+the letter, in either kind of math. Math is text, so it can be selected and
 searched: in the PDF in Helvetica and the Symbol font, in HTML as raised and smaller text. It
 doesn't break across lines.
 
 A `$` opens math only before a non-space, and closes it only after a non-space and not before a
 digit, as Pandoc reads it, so `$5 and $10` is text; `\$` is a dollar sign. Math in `code` is
-code. There are no roots over their argument, matrices or accents (`\hat{y}` shows y): for
+code. There are no roots over their argument or matrices: for
 those, draw the formula in a figure, or write it out.
 
 ### Tables from data
@@ -263,9 +265,9 @@ window; code that is too wide scrolls rather than wraps.
 
 ## Not yet
 
-- Roots over their argument, matrices and accents in math (TeX through LaTeX); stacking applies to
-  fractions and to the limits of sums, products and `\lim`-like operators in display math, not
-  to `\int`, nested fractions or limits inside another stacked part
+- Roots over their argument and matrices in math (TeX through LaTeX); stacking applies to
+  fractions, accents and the limits of sums, products and `\lim`-like operators, not to `\int`,
+  nested fractions, or a limit or accent inside another stacked part
 - Keeping going after an error (knitr's `error=TRUE`)
 
 ## How it works

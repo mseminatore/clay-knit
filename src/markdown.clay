@@ -29,6 +29,7 @@
 // PlotMath; for PDF, its symbols in the Symbol font, unless forPdf(false)).
 
 KnitMarkdown = Object clone {
+    ARROWLIFT = 0.15       // how much higher a \vec's arrow goes in a web page, in its own ems
     _refs = nil
     _missing = nil
     _values = nil
@@ -425,6 +426,10 @@ KnitMarkdown = Object clone {
             // PDF's Helvetica has no minus sign (U+2212): an en dash, as clay-plot's PDF figures draw it
             (_pdfMath && (font != "Symbol")) ifTrue { t = t replace(PlotTicks minus, "\xe2\x80\x93") }
             opts = #{scale: p at(1), rise: p at(2), math: true}
+            // a \vec's arrow sits lower in the web page's system font than in DejaVu Sans: lifted to match
+            ((_pdfMath == false) && (p size > 4) && ((p at(4)) != nil) && (((p at(4)) at(1)) == PlotMath ACCENTROW) && (t == "\xe2\x86\x92")) ifTrue {
+                opts set("rise", (p at(2)) + (ARROWLIFT * (p at(1))))
+            }
             // a fraction's bar (its scale is its thickness): a rule piece, no text
             (p at(0) == PlotMath RULE) ifTrue {
                 t = "\xc2\xa0"
