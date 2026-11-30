@@ -2,14 +2,14 @@
   "lockfile_version": 1,
   "locked": {
     "plot": {
-      "url": "github.com/mseminatore/clay-plot@v0.9.5",
-      "version": "v0.9.5",
-      "resolved": "a656581e090e395ba751e75d0c8913fc959b959b"
+      "url": "github.com/mseminatore/clay-plot@v0.9.6",
+      "version": "v0.9.6",
+      "resolved": "ebc950671b159778ebbc9bbfa302e7c9abef4017"
     },
     "pdf": {
-      "url": "github.com/mseminatore/clay-pdf@v0.3.2",
-      "version": "v0.3.2",
-      "resolved": "12b81f43e74743385ea1b4628484f972adc9feb0"
+      "url": "github.com/mseminatore/clay-pdf@v0.4.1",
+      "version": "v0.4.1",
+      "resolved": "a6f70dd9e73892837dd0291744e71571f784c07a"
     },
     "image": {
       "url": "github.com/mseminatore/clay-image@v0.4.0",
