@@ -280,6 +280,9 @@ while it ran, and its figure. When the last chunk has run it numbers the tables 
 then lays everything out (figures with clay-plot's `drawPdf`, on
 [clay-pdf](https://github.com/mseminatore/clay-pdf) pages, or for HTML as one page with
 clay-plot's interactive SVG), so a reference can come before what it refers to. Warnings, and what chunks write to stderr, are passed on to stderr.
+While a report knits in a terminal, a line shows how long it has taken and which chunk is
+running (`knit: report.md: 12 s, chunk 7 of 24 (line 212, fig-roc)`), so a slow chunk doesn't
+look like a hang; it needs Clay 0.3.19 or later.
 
 | `Knit render(path, opts)` | |
 |---|---|
@@ -287,6 +290,7 @@ clay-plot's interactive SVG), so a reference can come before what it refers to. 
 | `output` | The file's path (default: the report's, ending in `.pdf` or `.html`) |
 | `keep` | Keep the generated program |
 | `clay` | The clay command (default: the one running, else `clay` on the PATH) |
+| `progress` | Show which chunk is running, on one line of stderr that is cleared at the end (default: when the output is a terminal; needs Clay 0.3.19 or later) |
 
 ## Install
 
