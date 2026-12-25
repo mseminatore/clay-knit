@@ -252,6 +252,10 @@ Test describe("program") {
         Test assertEqual(p at(10), "Knit _end(1)")
         Test assertEqual(p at(11), "Knit _finish")
     }
+    Test it("with progress, has the program mark each chunk") {
+        p = Lines of(Knit program("```clay\n1\n```", "r.md", "r.pdf", true))
+        Test assertTrue(p first startsWith("import(\"knit\"); Knit _start(\"r.md\", \"r.pdf\", true)"))
+    }
     Test it("closes an unclosed chunk and quotes paths") {
         p = Lines of(Knit program("```clay\n1", "a \"b\".md", "o.pdf"))
         Test assertTrue(p first contains("Knit _start(\"a \\\"b\\\".md\""))

@@ -34,12 +34,15 @@ import("html.clay")
 
 Knit = Object clone {
     _doc = nil
+    _progress = false
 
     // Run a report's chunks and write it as PDF or HTML. opts: format
     // ("pdf" or "html"; default: the output's extension, else the front
     // matter's format, else "pdf"), output (the file's path; default the
     // report's, ending in .pdf or .html), keep (keep the generated program),
-    // clay (the clay command to run it with). Returns the output's path.
+    // clay (the clay command to run it with), progress (show which chunk is
+    // running, on stderr; default: when the output is a terminal). Returns
+    // the output's path.
     render(path, opts = nil) {
         o = opts ?? #{}
         (File exists(path)) ifFalse { raise("knit: no such file " + path) }
@@ -49,23 +52,70 @@ Knit = Object clone {
         // the program sits beside the report (so bricks/ there is found too)
         // and runs in this folder, as this program does
         gen = path + ".clay"
-        File write(gen, Knit program(md, path, out))
+        stream = Knit _canStream
+        File write(gen, Knit program(md, path, out, stream))
         clay = o get("clay") ?? Knit _clay
-        r = Process run([clay, gen])
+        progress = stream && ((o get("progress") ?? (Console isTerminal)) == true)
+        r = Knit _run(clay, gen, md, path, out, progress, stream)
         (o get("keep") == true) ifFalse { File delete(gen) }
         name = Knit _base(path)
-        (r ok) ifFalse {
-            msg = ((r stderr) + (r stdout)) trim
-            raise("knit: " + path + " failed:\n" + (msg replace(name + ".clay", name)))
-        }
+        msg = (r at(1)) trim
+        (r at(0)) ifFalse { raise("knit: " + path + " failed:\n" + (msg replace(name + ".clay", name))) }
         // warnings (unknown references...), and what the chunks wrote to stderr
-        warn = (r stderr) trim
-        (warn != "") ifTrue { Console error((warn replace(name + ".clay", name)) + "\n") }
+        (msg != "") ifTrue { Console error((msg replace(name + ".clay", name)) + "\n") }
         out
     }
 
-    // The program for a report at path: line n is the report's line n
-    program(md, path, out) {
+    // Run the program; returns [ok, what it wrote to stderr (and, on failure,
+    // stdout)]. With stream, its lines arrive as it runs: the program marks the
+    // start of each chunk and of the layout, and with progress that is shown
+    // on one line of stderr, written over as it goes and cleared at the end.
+    _run(clay, gen, md, path, out, progress, stream) {
+        stream ifFalse {
+            r = Process run([clay, gen])
+            return [r ok, (r ok) ifTrue { r stderr } ifFalse { (r stderr) + (r stdout) }]
+        }
+        lines = (md replace("\r\n", "\n")) split("\n")
+        chunks = (KnitMarkdown blocks(lines)) filter { |b| b get("kind") == "chunk" }
+        log = []
+        shown = 0
+        t0 = Date nowMillis
+        show = { |text|
+            secs = Math floor((Date nowMillis - t0) / 1000)
+            text = "knit: " + (Knit _base(path)) + ": " + secs toString + " s, " + text
+            pad = (shown > text length) ifTrue { " " repeat(shown - text length) } ifFalse { "" }
+            Console error("\r" + text + pad)
+            shown = text length
+        }
+        code = Process stream([clay, gen], #{stderr: true}) { |line|
+            (line startsWith(Knit _mark)) ifTrue {
+                progress ifTrue {
+                    what = line replace(Knit _mark, "")
+                    (what == "finish") ifTrue { show value("writing " + (Knit _base(out))) } ifFalse {
+                        b = chunks at(what toInt)
+                        label = (b get("options")) get("label")
+                        where = "line " + ((b get("open")) + 1) toString + ((label == nil) ifTrue { "" } ifFalse { ", " + label toString })
+                        show value("chunk " + ((what toInt) + 1) toString + " of " + chunks size toString + " (" + where + ")")
+                    }
+                }
+            } ifFalse { log push(line) }
+        }
+        (shown > 0) ifTrue { Console error("\r" + " " repeat(shown) + "\r") }
+        [code == 0, (log size == 0) ifTrue { "" } ifFalse { (log join("\n")) + "\n" }]
+    }
+
+    // The line that marks progress in the program's output
+    _mark() { "@@knit-progress " }
+
+    // Clay 0.3.19 and later stream a program's stderr with its stdout
+    _canStream() {
+        v = ((System version) split(".")) map { |p| p toInt }
+        ((v at(0)) * 1000000) + ((v at(1)) * 1000) + (v at(2)) >= 3019
+    }
+
+    // The program for a report at path: line n is the report's line n. With
+    // progress, it prints a line (Knit _mark) as each chunk starts, for render.
+    program(md, path, out, progress = false) {
         lines = (md replace("\r\n", "\n")) split("\n")
         prog = lines map { |l| "" }
         blocks = KnitMarkdown blocks(lines)
@@ -93,7 +143,7 @@ Knit = Object clone {
             prog setAt(sp at(0), (l == "") ifTrue { call } ifFalse { l + "; " + call })
             k = k + 1
         }
-        start = "import(\"knit\"); Knit _start(" + (Knit _quote(path)) + ", " + (Knit _quote(out)) + ")"
+        start = "import(\"knit\"); Knit _start(" + (Knit _quote(path)) + ", " + (Knit _quote(out)) + (progress ifTrue { ", true" } ifFalse { "" }) + ")"
         first = prog at(0)
         prog setAt(0, (first == "") ifTrue { start } ifFalse { start + "; " + first })
         prog push("Knit _finish")
@@ -106,7 +156,8 @@ Knit = Object clone {
     //   data = File read(Knit dir + "/data.csv")
     dir() { (_doc == nil) ifTrue { "." } ifFalse { _doc _dir } }
 
-    _start(path, out) {
+    _start(path, out, progress = false) {
+        self _progress = progress
         self _doc = KnitDoc new(path, out)
         Plot close
     }
@@ -160,6 +211,7 @@ Knit = Object clone {
     }
 
     _chunk(k) {
+        _progress ifTrue { Console print(Knit _mark + k toString + "\n") }
         _doc chunk(k)
         Console beginCapture
     }
@@ -175,7 +227,10 @@ Knit = Object clone {
         _doc chunkEnd(k, text)
     }
 
-    _finish() { _doc finish }
+    _finish() {
+        _progress ifTrue { Console print(Knit _mark + "finish\n") }
+        _doc finish
+    }
 
     // ---- helpers ----------------------------------------------------------------
 
